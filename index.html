@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍓 扭蛋机</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, #fff5f8 0%, #ffe4ef 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    color: #d63384;
+    font-size: 1.6em;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    color: #f0a0c0;
+    font-size: 0.85em;
+    margin-bottom: 20px;
+  }
+
+  /* ============ 扭蛋机主体 ============ */
+  .machine {
+    position: relative;
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 顶部透明球罩 */
+  .dome {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 30% 20%, 
+      rgba(255,255,255,0.95) 0%, 
+      rgba(255,240,248,0.9) 30%,
+      rgba(255,220,240,0.85) 60%,
+      rgba(255,200,230,0.8) 100%
+    );
+    border: 6px solid #e8a0c8;
+    box-shadow: 
+      inset 0 0 40px rgba(214,51,132,0.08),
+      inset 0 -20px 60px rgba(214,51,132,0.05),
+      0 0 0 2px #f5d0e8,
+      0 15px 40px rgba(214,51,132,0.2);
+    position: relative;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  /* 球内部装饰 */
+  .dome-inner {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  /* 胶囊展示层 */
+  .capsule-area {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 单个胶囊 */
+  .egg-capsule {
+    position: absolute;
+    width: 52px;
+    height: 68px;
+    border-radius: 26px 26px 18px 18px;
+    background: linear-gradient(145deg, #ffb3d1, #ff6699);
+    box-shadow: 
+      inset -8px -8px 16px rgba(180,40,100,0.25),
+      inset 6px 6px 12px rgba(255,255,255,0.5),
+      2px 4px 8px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4em;
+    transition: transform 0.1s;
+    z-index: 3;
+  }
+
+  .egg-capsule::before {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    background: rgba(255,255,255,0.55);
+    border-radius: 50%;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .egg-capsule::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, transparent 100%);
+    border-radius: 26px 26px 0 0;
+    top: 0;
+  }
+
+  /* 胶囊缝隙线 */
+  .egg-capsule .seam {
+    position: absolute;
+    width: 80%;
+    height: 2px;
+    background: rgba(180,40,100,0.3);
+    top: 42%;
+    border-radius: 2px;
+  }
+
+  /* 旋转中的胶囊 */
+  .egg-capsule.spinning {
+    animation: eggSpin 0.15s linear infinite;
+  }
+
+  @keyframes eggSpin {
+    0% { transform: rotate(0deg) scale(1.05); }
+    50% { transform: rotate(180deg) scale(1); }
+    100% { transform: rotate(360deg) scale(1.05); }
+  }
+
+  /* 获奖胶囊 - 放大发光 */
+  .egg-capsule.winner {
+    animation: eggWin 0.6s ease-out forwards;
+    z-index: 10;
+  }
+
+  @keyframes eggWin {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.3); }
+    60% { transform: scale(1.25); }
+    80% { transform: scale(1.35); }
+    100% { transform: scale(1.2); }
+  }
+
+  /* 获奖光效 */
+  .egg-capsule.winner::before {
+    animation: winGlow 0.6s ease-out forwards;
+  }
+
+  @keyframes winGlow {
+    0% { box-shadow: 0 0 0 0 rgba(255,100,150,0.8); }
+    50% { box-shadow: 0 0 30px 15px rgba(255,100,150,0.6); }
+    100% { box-shadow: 0 0 20px 8px rgba(255,100,150,0.4); }
+  }
+
+  /* 结果文字 */
+  .prize-reveal {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #ff85a8, #e75480);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 1.15em;
+    font-weight: bold;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%) scale(0.5);
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 20;
+    box-shadow: 0 6px 20px rgba(231,84,128,0.4);
+  }
+
+  .prize-reveal.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* 出口 */
+  .exit-area {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 24px;
+    background: #c44569;
+    border-radius: 0 0 12px 12px;
+    z-index: 1;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,0.15);
+  }
+
+  .exit-area::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 50px;
+    height: 8px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.2), transparent);
+    border-radius: 0 0 8px 8px;
+  }
+
+  /* 机身 */
+  .body {
+    width: 220px;
+    background: linear-gradient(145deg, #ffb6c1, #e88aaa);
+    border-radius: 20px 20px 30px 30px;
+    padding: 15px 20px 20px;
+    margin-top: -10px;
+    box-shadow: 
+      inset 0 2px 8px rgba(255,255,255,0.4),
+      inset 0 -5px 15px rgba(150,50,90,0.2),
+      0 10px 30px rgba(214,51,132,0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 投币口/按钮区 */
+  .coin-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dispenser {
+    width: 70px;
+    height: 50px;
+    background: linear-gradient(180deg, #d63384, #c44569);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 
+      inset 0 3px 8px rgba(255,255,255,0.2),
+      0 4px 10px rgba(150,50,90,0.3);
+  }
+
+  .dispenser-hole {
+    width: 45px;
+    height: 28px;
+    background: #1a1a1a;
+    border-radius: 6px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.5);
+  }
+
+  .turn-knob {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(145deg, #ff85a8, #d63384);
+    border-radius: 50%;
+    border: 4px solid #f5d0e8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5em;
+    box-shadow: 
+      0 4px 12px rgba(150,50,90,0.4),
+      inset 0 2px 5px rgba(255,255,255,0.3);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .turn-knob:hover:not(.disabled) {
+    transform: scale(1.08);
+    box-shadow: 0 6px 16px rgba(150,50,90,0.5);
+  }
+
+  .turn-knob:active:not(.disabled) {
+    transform: scale(0.95);
+  }
+
+  .turn-knob.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spin-label {
+    color: white;
+    font-size: 0.8em;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(150,50,90,0.5);
+    letter-spacing: 1px;
+  }
+
+  /* 出口把手 */
+  .exit-door {
+    position: absolute;
+    right: -18px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 40px;
+    background: linear-gradient(90deg, #d63384, #c44569);
+    border-radius: 0 8px 8px 0;
+    box-shadow: 2px 2px 8px rgba(150,50,90,0.3);
+  }
+
+  /* ============ 底部展示区 ============ */
+  .result-display {
+    margin-top: 20px;
+    width: 320px;
+    min-height: 80px;
+    background: white;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 20px rgba(214,51,132,0.12);
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .result-display.has-result {
+    min-height: 100px;
+  }
+
+  .result-placeholder {
+    color: #f0a0c0;
+    font-size: 0.9em;
+    padding: 20px;
+  }
+
+  .result-final {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 20px;
+    animation: resultBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .result-final.show {
+    display: flex;
+  }
+
+  @keyframes resultBounce {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .result-final .emoji {
+    font-size: 3em;
+    margin-bottom: 5px;
+  }
+
+  .result-final .text {
+    color: #d63384;
+    font-size: 1.3em;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  .result-final .time {
+    color: #f0a0c0;
+    font-size: 0.8em;
+    margin-top: 5px;
+  }
+
+  /* ============ 配置面板 ============ */
+  .config-toggle {
+    margin-top: 15px;
+    background: none;
+    border: 2px dashed #f0a0c0;
+    color: #d63384;
+    padding: 10px 24px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 0.9em;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .config-toggle:hover {
+    background: #fff0f5;
+    border-color: #e75480;
+  }
+
+  .config-toggle .arrow {
+    transition: transform 0.3s;
+  }
+
+  .config-toggle.open .arrow {
+    transform: rotate(180deg);
+  }
+
+  .config-panel {
+    margin-top: 12px;
+    width: 340px;
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 8px 25px rgba(214,51,132,0.12);
+    display: none;
+  }
+
+  .config-panel.open {
+    display: block;
+    animation: slideDown 0.25s ease-out;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .config-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .config-title {
+    color: #d63384;
+    font-weight: bold;
+    font-size: 1em;
+  }
+
+  .prob-total {
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+
+  .prob-total.valid { color: #52c41a; }
+  .prob-total.invalid { color: #ff4d4f; }
+
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    background: #fff5f8;
+    border-radius: 12px;
+  }
+
+  .option-num {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(145deg, #ff85a8, #e75480);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75em;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .option-input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 2px solid #fce4ec;
+    border-radius: 8px;
+    font-size: 0.9em;
+    outline: none;
+    transition: border-color 0.2s;
+    background: white;
+  }
+
+  .option-input:focus { border-color: #e75480; }
+  .option-input::placeholder { color: #f0a0c0; }
+
+  .prob-wrap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .prob-input {
+    width: 48px;
+    padding: 7px 4px;
+    border: 2px solid #fce4ec;
+    border-radius: 8px;
+    font-size: 0.85em;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+    background: white;
+  }
+
+  .prob-input:focus { border-color: #e75480; }
+
+  .prob-unit {
+    color: #e75480;
+    font-size: 0.8em;
+    font-weight: 500;
+  }
+
+  .save-btn {
+    width: 100%;
+    padding: 11px;
+    font-size: 0.95em;
+    color: white;
+    background: linear-gradient(145deg, #ff85a8, #e75480);
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.2s;
+    font-weight: 600;
+  }
+
+  .save-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 15px rgba(231,84,128,0.3);
+  }
+
+  /* ============ 历史 ============ */
+  .history-section {
+    width: 340px;
+    margin-top: 12px;
+    background: white;
+    border-radius: 20px;
+    padding: 15px 20px;
+    box-shadow: 0 6px 20px rgba(214,51,132,0.1);
+  }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .history-title {
+    color: #d63384;
+    font-weight: bold;
+    font-size: 0.95em;
+  }
+
+  .history-clear {
+    background: none;
+    border: none;
+    color: #f0a0c0;
+    font-size: 0.8em;
+    cursor: pointer;
+  }
+
+  .history-clear:hover { color: #e75480; }
+
+  .history-list {
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: #fff5f8;
+    border-radius: 8px;
+    margin-bottom: 5px;
+    font-size: 0.88em;
+  }
+
+  .history-prize { color: #c44569; font-weight: 500; }
+  .history-time { color: #f0a0c0; font-size: 0.8em; }
+
+  .history-empty {
+    text-align: center;
+    color: #f0a0c0;
+    font-size: 0.85em;
+    padding: 10px;
+  }
+
+  /* 装饰 */
+  .sparkles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .sparkle {
+    position: absolute;
+    font-size: 1em;
+    opacity: 0.12;
+    animation: sparkleFloat 8s ease-in-out infinite;
+  }
+
+  @keyframes sparkleFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.12; }
+    50% { transform: translateY(-30px) rotate(15deg); opacity: 0.2; }
+  }
+
+  .note {
+    width: 340px;
+    background: #fff0f5;
+    border-radius: 15px;
+    padding: 12px 15px;
+    margin-top: 12px;
+    font-size: 0.8em;
+    color: #c44569;
+    line-height: 1.7;
+  }
+
+  /* 获奖时全屏光效 */
+  .win-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .win-overlay.active {
+    animation: winFlash 0.8s ease-out forwards;
+  }
+
+  @keyframes winFlash {
+    0% { opacity: 0; }
+    20% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    animation: confettiFall 1.5s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* 胶囊掉落动画 */
+  .capsule-dropping {
+    animation: capsuleDrop 0.5s ease-in forwards !important;
+  }
+
+  @keyframes capsuleDrop {
+    0% { transform: translateY(0) scale(1); }
+    60% { transform: translateY(180px) scale(1.1); }
+    80% { transform: translateY(165px) scale(1); }
+    100% { transform: translateY(175px) scale(1.05); }
+  }
+
+  /* 移动端优化 */
+  @media (max-width: 400px) {
+    .dome { width: 240px; height: 240px; }
+    .body { width: 190px; }
+    .config-panel, .history-section, .note, .result-display { width: 300px; }
+    .egg-capsule { width: 44px; height: 58px; font-size: 1.2em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sparkles">
+  <span class="sparkle" style="top:8%;left:6%">✨</span>
+  <span class="sparkle" style="top:15%;right:9%">💫</span>
+  <span class="sparkle" style="top:55%;left:3%">⭐</span>
+  <span class="sparkle" style="top:65%;right:6%">✨</span>
+  <span class="sparkle" style="top:35%;left:9%">🌸</span>
+  <span class="sparkle" style="top:78%;right:11%">💗</span>
+  <span class="sparkle" style="top:45%;right:3%">✨</span>
+</div>
+
+<div class="win-overlay" id="winOverlay"></div>
+
+<h1>🍓 粉色扭蛋机</h1>
+<p class="subtitle">每日小确幸 · 给宝贝的惊喜</p>
+
+<!-- ============ 扭蛋机 ============ -->
+<div class="machine">
+  <!-- 透明球罩 -->
+  <div class="dome" id="dome">
+    <div class="dome-inner">
+      <div class="capsule-area" id="capsuleArea"></div>
+    </div>
+    <div class="prize-reveal" id="prizeReveal"></div>
+  </div>
+  <div class="exit-area"></div>
+
+  <!-- 机身 -->
+  <div class="body">
+    <div class="coin-area">
+      <div class="dispenser">
+        <div class="dispenser-hole"></div>
+      </div>
+      <div class="turn-knob" id="turnKnob" onclick="spin()">
+        🎲
+      </div>
+      <span class="spin-label">TURNO</span>
+    </div>
+    <div class="exit-door"></div>
+  </div>
+</div>
+
+<!-- 结果展示 -->
+<div class="result-display" id="resultDisplay">
+  <div class="result-placeholder" id="placeholder">🎰 转动扭蛋机试试手气吧</div>
+  <div class="result-final" id="resultFinal">
+    <div class="emoji" id="resultEmoji">🎁</div>
+    <div class="text" id="resultText"></div>
+    <div class="time" id="resultTime"></div>
+  </div>
+</div>
+
+<!-- 配置开关 -->
+<button class="config-toggle" id="configToggle" onclick="toggleConfig()">
+  <span class="arrow">▼</span> 奖项设置（点击展开）
+</button>
+
+<!-- 配置面板 -->
+<div class="config-panel" id="configPanel">
+  <div class="config-header">
+    <span class="config-title">⚙️ 奖项与概率</span>
+    <span class="prob-total" id="probTotal"></span>
+  </div>
+  <div id="optionsList"></div>
+  <button class="save-btn" onclick="saveOptions()">💾 保存设置</button>
+</div>
+
+<!-- 历史 -->
+<div class="history-section">
+  <div class="history-header">
+    <span class="history-title">📜 抽奖记录</span>
+    <button class="history-clear" onclick="clearHistory()">🗑️ 清空</button>
+  </div>
+  <div class="history-list" id="historyList">
+    <div class="history-empty">暂无记录</div>
+  </div>
+</div>
+
+<div class="note">
+  💡 默认6个奖项可修改，概率建议总和=100%（≠100%也能抽）。点击保存后生效。
+</div>
+
+<script>
+// ===== 数据 =====
+const defaultOptions = [
+  { name: '一等奖 🎁', prob: 10 },
+  { name: '二等奖 🎀', prob: 20 },
+  { name: '三等奖 🎈', prob: 30 },
+  { name: '四等奖 🍬', prob: 20 },
+  { name: '五等奖 🌟', prob: 15 },
+  { name: '六等奖 💫', prob: 5 }
+];
+
+let currentOptions = [];
+let isSpinning = false;
+
+// ===== 初始化胶囊布局 =====
+function initCapsules() {
+  currentOptions = loadOptions();
+  const area = document.getElementById('capsuleArea');
+  area.innerHTML = '';
+  
+  // 放射状排列6个胶囊
+  const positions = [
+    { cx: 140, cy: 120, angle: -60 },
+    { cx: 180, cy: 155, angle: 0 },
+    { cx: 160, cy: 205, angle: 60 },
+    { cx: 110, cy: 200, angle: 120 },
+    { cx: 85,  cy: 150, angle: 180 },
+    { cx: 115, cy: 105, angle: 240 }
+  ];
+
+  currentOptions.forEach((opt, i) => {
+    const pos = positions[i];
+    const el = document.createElement('div');
+    el.className = 'egg-capsule';
+    el.id = `capsule_${i}`;
+    el.innerHTML = `<span class="seam"></span>`;
+    el.style.left = `${pos.cx - 26}px`;
+    el.style.top = `${pos.cy - 34}px`;
+    area.appendChild(el);
+  });
+}
+
+// ===== 抽奖 =====
+function spin() {
+  if (isSpinning) return;
+  
+  const totalProb = currentOptions.reduce((s, o) => s + o.prob, 0);
+  if (totalProb === 0) {
+    alert('所有奖项概率为0，请先在设置中调整！');
+    return;
+  }
+
+  isSpinning = true;
+  const knob = document.getElementById('turnKnob');
+  knob.classList.add('disabled');
+  knob.textContent = '⏳';
+
+  // 重置状态
+  document.getElementById('prizeReveal').classList.remove('show');
+  document.getElementById('resultFinal').classList.remove('show');
+  document.getElementById('placeholder').style.display = 'block';
+
+  // 随机结果
+  let rand = Math.random() * totalProb;
+  let selectedIdx = 0;
+  for (let i = 0; i < currentOptions.length; i++) {
+    rand -= currentOptions[i].prob;
+    if (rand <= 0) { selectedIdx = i; break; }
+  }
+  const prize = currentOptions[selectedIdx].name;
+
+  // 所有胶囊开始旋转
+  const capsules = document.querySelectorAll('.egg-capsule');
+  capsules.forEach((c, i) => {
+    c.classList.remove('winner', 'capsule-dropping');
+    c.style.animationDelay = `${i * 0.05}s`;
+    c.classList.add('spinning');
+  });
+
+  // 旋转持续时间 + 减速
+  const spinDuration = 2500 + Math.random() * 1000;
+  const slowStart = spinDuration * 0.65;
+
+  // 中途切换到目标胶囊
+  setTimeout(() => {
+    capsules.forEach(c => c.classList.remove('spinning'));
+    const winnerCapsule = document.getElementById(`capsule_${selectedIdx}`);
+    winnerCapsule.classList.add('winner');
+    winnerCapsule.style.animation = 'none';
+    winnerCapsule.offsetHeight; // reflow
+    winnerCapsule.style.animation = 'eggWin 0.6s ease-out forwards';
+  }, slowStart);
+
+  // 显示结果
+  setTimeout(() => {
+    // 弹出结果文字
+    const reveal = document.getElementById('prizeReveal');
+    reveal.textContent = prize;
+    reveal.classList.add('show');
+
+    // 胶囊掉落
+    const winnerCapsule = document.getElementById(`capsule_${selectedIdx}`);
+    winnerCapsule.classList.remove('winner');
+    winnerCapsule.classList.add('capsule-dropping');
+
+    // 彩纸
+    triggerConfetti();
+
+    // 底部结果
+    setTimeout(() => {
+      showFinalResult(prize);
+      addHistory(prize);
+    }, 400);
+
+    isSpinning = false;
+    knob.classList.remove('disabled');
+    knob.textContent = '🎲';
+
+    // 恢复胶囊
+    setTimeout(() => {
+      winnerCapsule.classList.remove('capsule-dropping');
+    }, 1200);
+
+  }, spinDuration + 200);
+}
+
+// ===== 最终结果展示 =====
+function showFinalResult(prize) {
+  const display = document.getElementById('resultDisplay');
+  const placeholder = document.getElementById('placeholder');
+  const final = document.getElementById('resultFinal');
+  
+  placeholder.style.display = 'none';
+  display.classList.add('has-result');
+  
+  // 提取 emoji
+  const emojiMatch = prize.match(/[\u{1F300}-\u{1F9FF}]/u);
+  document.getElementById('resultEmoji').textContent = emojiMatch ? emojiMatch[0] : '🎁';
+  document.getElementById('resultText').textContent = prize;
+  
+  const now = new Date();
+  document.getElementById('resultTime').textContent = 
+    `${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  
+  final.classList.add('show');
+}
+
+// ===== 彩纸效果 =====
+function triggerConfetti() {
+  const overlay = document.getElementById('winOverlay');
+  overlay.classList.remove('active');
+  overlay.innerHTML = '';
+  
+  const colors = ['#ff85a8','#e75480','#f0a0c0','#ffd700','#ff6b9d','#fff'];
+  
+  for (let i = 0; i < 50; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.top = `-10px`;
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = `${Math.random() * 0.5}s`;
+    piece.style.animationDuration = `${1 + Math.random() * 1}s`;
+    overlay.appendChild(piece);
+  }
+  
+  overlay.classList.add('active');
+  setTimeout(() => overlay.classList.remove('active'), 2000);
+}
+
+// ===== 配置 =====
+function loadOptions() {
+  const saved = localStorage.getItem('gashapon_options');
+  return saved ? JSON.parse(saved) : defaultOptions;
+}
+
+function renderOptions() {
+  currentOptions = loadOptions();
+  const container = document.getElementById('optionsList');
+  container.innerHTML = '';
+  
+  currentOptions.forEach((opt, idx) => {
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.innerHTML = `
+      <span class="option-num">${idx + 1}</span>
+      <input type="text" class="option-input" id="name_${idx}" value="${opt.name}" placeholder="奖项${idx+1}">
+      <div class="prob-wrap">
+        <input type="number" class="prob-input" id="prob_${idx}" value="${opt.prob}" min="0" max="100">
+        <span class="prob-unit">%</span>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+  
+  updateProbTotal();
+}
+
+function saveOptions() {
+  const options = [];
+  for (let i = 0; i < 6; i++) {
+    const name = document.getElementById(`name_${i}`).value.trim() || `奖项${i+1}`;
+    const prob = Math.max(0, Math.min(100, parseFloat(document.getElementById(`prob_${i}`).value) || 0));
+    options.push({ name, prob });
+  }
+  localStorage.setItem('gashapon_options', JSON.stringify(options));
+  currentOptions = options;
+  initCapsules();
+  
+  const btn = document.querySelector('.save-btn');
+  btn.textContent = '✅ 已保存';
+  btn.style.background = 'linear-gradient(145deg, #73d13d, #52c41a)';
+  setTimeout(() => {
+    btn.textContent = '💾 保存设置';
+    btn.style.background = 'linear-gradient(145deg, #ff85a8, #e75480)';
+  }, 1500);
+  
+  updateProbTotal();
+}
+
+function updateProbTotal() {
+  let total = 0;
+  for (let i = 0; i < 6; i++) {
+    total += parseFloat(document.getElementById(`prob_${i}`).value) || 0;
+  }
+  
+  const el = document.getElementById('probTotal');
+  const diff = Math.abs(total - 100);
+  if (diff < 0.01) {
+    el.textContent = '✅ 100%';
+    el.className = 'prob-total valid';
+  } else if (total === 0) {
+    el.textContent = '⚠️ 概率为0';
+    el.className = 'prob-total invalid';
+  } else {
+    el.textContent = `⚠️ ${total}%`;
+    el.className = 'prob-total invalid';
+  }
+}
+
+function toggleConfig() {
+  const panel = document.getElementById('configPanel');
+  const toggle = document.getElementById('configToggle');
+  panel.classList.toggle('open');
+  toggle.classList.toggle('open');
+  toggle.innerHTML = panel.classList.contains('open') 
+    ? '<span class="arrow">▲</span> 奖项设置（点击收起）'
+    : '<span class="arrow">▼</span> 奖项设置（点击展开）';
+}
+
+// ===== 历史 =====
+function addHistory(prize) {
+  let history = JSON.parse(localStorage.getItem('gashapon_history') || '[]');
+  const now = new Date();
+  const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  
+  history.unshift({ prize, time: timeStr });
+  if (history.length > 20) history = history.slice(0, 20);
+  localStorage.setItem('gashapon_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('gashapon_history') || '[]');
+  const list = document.getElementById('historyList');
+  
+  if (history.length === 0) {
+    list.innerHTML = '<div class="history-empty">暂无记录</div>';
+    return;
+  }
+  
+  list.innerHTML = history.map(h => `
+    <div class="history-item">
+      <span class="history-prize">${h.prize}</span>
+      <span class="history-time">${h.time}</span>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  localStorage.removeItem('gashapon_history');
+  renderHistory();
+}
+
+// ===== 启动 =====
+document.addEventListener('DOMContentLoaded', () => {
+  renderOptions();
+  initCapsules();
+  renderHistory();
+  
+  for (let i = 0; i < 6; i++) {
+    document.getElementById(`prob_${i}`).addEventListener('input', updateProbTotal);
+  }
+});
+</script>
+
+</body>
+</html>
