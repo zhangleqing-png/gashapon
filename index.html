@@ -84,18 +84,18 @@
   /* 单个胶囊 */
   .egg-capsule {
     position: absolute;
-    width: 52px;
-    height: 68px;
-    border-radius: 26px 26px 18px 18px;
+    width: 36px;
+    height: 48px;
+    border-radius: 18px 18px 12px 12px;
     background: linear-gradient(145deg, #ffb3d1, #ff6699);
     box-shadow: 
-      inset -8px -8px 16px rgba(180,40,100,0.25),
-      inset 6px 6px 12px rgba(255,255,255,0.5),
-      2px 4px 8px rgba(0,0,0,0.15);
+      inset -5px -5px 10px rgba(180,40,100,0.25),
+      inset 4px 4px 8px rgba(255,255,255,0.5),
+      1px 2px 5px rgba(0,0,0,0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4em;
+    font-size: 1em;
     transition: transform 0.1s;
     z-index: 3;
   }
@@ -103,11 +103,11 @@
   .egg-capsule::before {
     content: '';
     position: absolute;
-    width: 28px;
-    height: 28px;
+    width: 20px;
+    height: 20px;
     background: rgba(255,255,255,0.55);
     border-radius: 50%;
-    top: 12px;
+    top: 8px;
     left: 50%;
     transform: translateX(-50%);
   }
@@ -116,9 +116,9 @@
     content: '';
     position: absolute;
     width: 100%;
-    height: 14px;
+    height: 10px;
     background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, transparent 100%);
-    border-radius: 26px 26px 0 0;
+    border-radius: 18px 18px 0 0;
     top: 0;
   }
 
@@ -763,18 +763,24 @@
 </div>
 
 <div class="note">
-  💡 默认6个奖项可修改，概率建议总和=100%（≠100%也能抽）。点击保存后生效。
+  💡 默认12个奖项可修改，概率建议总和=100%（≠100%也能抽）。点击保存后生效。
 </div>
 
 <script>
 // ===== 数据 =====
 const defaultOptions = [
-  { name: '一等奖 🎁', prob: 10 },
-  { name: '二等奖 🎀', prob: 20 },
-  { name: '三等奖 🎈', prob: 30 },
-  { name: '四等奖 🍬', prob: 20 },
-  { name: '五等奖 🌟', prob: 15 },
-  { name: '六等奖 💫', prob: 5 }
+  { name: '一等奖 🎁', prob: 8 },
+  { name: '二等奖 🎀', prob: 10 },
+  { name: '三等奖 🎈', prob: 15 },
+  { name: '四等奖 🍬', prob: 15 },
+  { name: '五等奖 🌟', prob: 17 },
+  { name: '六等奖 💫', prob: 10 },
+  { name: '七等奖 🎉', prob: 10 },
+  { name: '八等奖 🍭', prob: 5 },
+  { name: '九等奖 🌸', prob: 4 },
+  { name: '十等奖 ⭐', prob: 3 },
+  { name: '十一等奖 🎯', prob: 2 },
+  { name: '十二等奖 🍩', prob: 1 }
 ];
 
 let currentOptions = [];
@@ -786,24 +792,29 @@ function initCapsules() {
   const area = document.getElementById('capsuleArea');
   area.innerHTML = '';
   
-  // 放射状排列6个胶囊
-  const positions = [
-    { cx: 140, cy: 120, angle: -60 },
-    { cx: 180, cy: 155, angle: 0 },
-    { cx: 160, cy: 205, angle: 60 },
-    { cx: 110, cy: 200, angle: 120 },
-    { cx: 85,  cy: 150, angle: 180 },
-    { cx: 115, cy: 105, angle: 240 }
-  ];
+  const count = currentOptions.length;
+  const cx = 140, cy = 140, radius = 95;
+  
+  // 放射状排列所有胶囊
+  const positions = [];
+  for (let i = 0; i < count; i++) {
+    // 从顶部开始，顺时针排列
+    const angle = (360 / count) * i - 90;
+    const rad = angle * Math.PI / 180;
+    positions.push({
+      cx: cx + radius * Math.cos(rad),
+      cy: cy + radius * Math.sin(rad)
+    });
+  }
 
   currentOptions.forEach((opt, i) => {
-    const pos = positions[i];
+    const pos = positions[i] || positions[0];
     const el = document.createElement('div');
     el.className = 'egg-capsule';
     el.id = `capsule_${i}`;
     el.innerHTML = `<span class="seam"></span>`;
-    el.style.left = `${pos.cx - 26}px`;
-    el.style.top = `${pos.cy - 34}px`;
+    el.style.left = `${pos.cx - 18}px`;
+    el.style.top = `${pos.cy - 24}px`;
     area.appendChild(el);
   });
 }
@@ -966,7 +977,7 @@ function renderOptions() {
 
 function saveOptions() {
   const options = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < currentOptions.length; i++) {
     const name = document.getElementById(`name_${i}`).value.trim() || `奖项${i+1}`;
     const prob = Math.max(0, Math.min(100, parseFloat(document.getElementById(`prob_${i}`).value) || 0));
     options.push({ name, prob });
@@ -988,7 +999,7 @@ function saveOptions() {
 
 function updateProbTotal() {
   let total = 0;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < currentOptions.length; i++) {
     total += parseFloat(document.getElementById(`prob_${i}`).value) || 0;
   }
   
@@ -1056,7 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCapsules();
   renderHistory();
   
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < currentOptions.length; i++) {
     document.getElementById(`prob_${i}`).addEventListener('input', updateProbTotal);
   }
 });
